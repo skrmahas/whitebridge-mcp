@@ -1,0 +1,1273 @@
+openapi: 3.1.0
+info:
+  title: WhiteBridge People Intelligence API
+  version: "1.0.0"
+  summary: Search candidates and generate comprehensive people intelligence reports.
+  description: |
+    REST API for integrating WhiteBridge people intelligence into applications, AI agents,
+    RapidAPI Studio, Postman Public API Network, and ChatGPT Actions.
+
+    All endpoints require authentication via the `X-API-Key` HTTP header (recommended) or
+    the `key` query parameter (discouraged due to access-log exposure). Provision an API key
+    at https://search.whitebridge.ai/integrations.
+
+    **Rate limits:**
+    - `POST /lookups`: 20 requests / hour
+    - `GET /search`: 50 requests / hour
+    - All other endpoints: 100 requests / hour
+  contact:
+    name: WhiteBridge Support
+    url: https://docs.whitebridge.ai/support.html
+    email: support@whitebridge.ai
+servers:
+  - url: https://api.whitebridge.ai
+    description: Production API
+tags:
+  - name: Search
+    description: Find candidate profiles before creating detailed reports.
+  - name: Lookups
+    description: Create, retrieve, inspect datasources, export PDFs, and list lookup history.
+  - name: User
+    description: Authenticated user profile, credits, and subscription plans.
+security:
+  - ApiKeyHeader: []
+  - ApiKeyQuery: []
+paths:
+  /search:
+    get:
+      tags:
+        - Search
+      operationId: searchCandidates
+      summary: Search candidates
+      description: |
+        Find candidates in the WhiteBridge global database before creating detailed reports.
+        Build a `candidate` object from a result item and pass it to `POST /lookups`.
+        Rate limit: 50 requests per hour.
+      parameters:
+        - name: query
+          in: query
+          required: true
+          description: Search term (name, email, phone number, or social media URL).
+          schema:
+            type: string
+            minLength: 1
+          example: Joe Doe
+        - name: type
+          in: query
+          required: true
+          description: Platform to search.
+          schema:
+            $ref: "#/components/schemas/SearchPlatform"
+          example: linkedin
+        - name: next
+          in: query
+          required: false
+          description: Pagination cursor from a previous response.
+          schema:
+            type: string
+          example: eyJjb3VudCI6MTAsInRvdGFsIjoxNiwic3RhcnQiOjksInBh
+      responses:
+        "200":
+          description: Matching candidates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchCandidatesResponse"
+              example:
+                results:
+                  - candidateId: li-joe-doe-example
+                    avatarUrl: https://cdn.whitebridge.ai/images/joe-doe-example.jpg
+                    fullName: Joe Doe
+                    url: https://www.linkedin.com/in/joe-doe-example
+                    fragments:
+                      - Software Engineer
+                      - CyberSecure Inc.
+                      - New York, USA
+                next: eyJjb3VudCI6MTAsInRvdGFsIjoxNiwic3RhcnQiOjksInBh
+                status: success
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /lookups:
+    post:
+      tags:
+        - Lookups
+      operationId: createLookup
+      summary: Create lookup
+      description: |
+        Generate a comprehensive report about a person. Reports typically complete within 3-5 minutes.
+        Provide either `candidate` (preferred) or deprecated `candidateId`, not both.
+        Setting `preview: false` creates a full lookup that deducts credit.
+        Rate limit: 20 requests per hour.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLookupRequest"
+            examples:
+              withCandidateObject:
+                summary: Preferred (candidate object)
+                value:
+                  candidate:
+                    fullName: Joe Doe
+                    avatarUrl: https://cdn.whitebridge.ai/images/joe-doe-example.jpg
+                    fragments:
+                      - Software Engineer
+                      - CyberSecure Inc.
+                      - New York, USA
+                    sources:
+                      - https://www.linkedin.com/in/joe-doe-example
+                  sections:
+                    - overview
+                    - career
+                    - selling
+                    - events
+                    - leisure
+                  preview: false
+              withCandidateIdDeprecated:
+                summary: Deprecated (candidateId)
+                value:
+                  candidateId: li-joe-doe-example
+                  sections:
+                    - overview
+                    - selling
+                    - career
+                  webhookUrl: https://example.com/webhook
+                  preview: false
+      responses:
+        "200":
+          description: Lookup created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateLookupResponse"
+              example:
+                lookupId: 48abcc2b-f0c6-4a6b-b203-be14ab3a80da
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /lookups/{lookupId}:
+    get:
+      tags:
+        - Lookups
+      operationId: getLookup
+      summary: Get lookup
+      description: |
+        Retrieve detailed status, metadata, and generated report data for a specific lookup.
+        Rate limit: 100 requests per hour.
+      parameters:
+        - $ref: "#/components/parameters/LookupId"
+      responses:
+        "200":
+          description: Lookup details and generated report data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LookupResponse"
+              example:
+                lookupId: example
+                candidateId: example
+                sections:
+                  - overview
+                  - selling
+                  - career
+                  - leisure
+                  - events
+                  - gallery
+                  - dataBreaches
+                startedAt: "2024-05-10T13:50:21.293Z"
+                finishedAt: "2024-05-10T13:55:24.212Z"
+                status: success
+                data:
+                  fullName: John Doe
+                  firstName: John
+                  lastName: Doe
+                  location: New York, United States
+                  overviewSummary: John Doe is a cybersecurity founder based in New York.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /lookups/{lookupId}/datasources:
+    get:
+      tags:
+        - Lookups
+      operationId: getLookupDatasources
+      summary: Get lookup datasources
+      description: |
+        Retrieve the raw data sources collected to generate a specific lookup report.
+        Rate limit: 100 requests per hour.
+      parameters:
+        - $ref: "#/components/parameters/LookupId"
+      responses:
+        "200":
+          description: Array of collected datasource records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LookupDatasource"
+              example:
+                - date: "2024-11-15T21:12:29Z"
+                  lookupId: 48abcc2b-f0c6-4a6b-b203-be14ab3a80da
+                  source: https://x.com/johndoe/status/1234567890123456789
+                  data: "{\"tweet\":{\"full_text\":\"Excited about the new product launch next week!\"}}"
+                - date: null
+                  lookupId: 48abcc2b-f0c6-4a6b-b203-be14ab3a80da
+                  source: https://www.johndoe.com/
+                  data: "John Doe - Personal Website\nAbout Me"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /lookups/{lookupId}/pdf:
+    get:
+      tags:
+        - Lookups
+      operationId: downloadLookupPdf
+      summary: Download PDF
+      description: |
+        Generate a PDF version of a lookup report and return a JSON object containing the download URL.
+        Rate limit: 100 requests per hour.
+      parameters:
+        - $ref: "#/components/parameters/LookupId"
+      responses:
+        "200":
+          description: PDF download URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DownloadPdfResponse"
+              example:
+                url: https://www.googleapis.com/download/storage/v1/b/white-bridge/o/pdf%2F48abcc2b-f0c6-4a6b-b203-be14ab3a80da.pdf?generation=1753644524223635&alt=media
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /history:
+    get:
+      tags:
+        - Lookups
+      operationId: getLookupHistory
+      summary: Get lookup history
+      description: |
+        Retrieve the authenticated user's lookup history sorted by most recent first.
+        Rate limit: 100 requests per hour.
+      responses:
+        "200":
+          description: Lookup history items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistoryItem"
+              example:
+                - date: "2025-07-26T07:38:05.829Z"
+                  fullName: John Smith
+                  location: Vienna, Austria
+                  lookupId: a9f7541b-5e45-4d49-b261-a87d6bf4624b
+                  avatarUrl: https://ik.imagekit.io/whitebridge/lookups/a9f7541b-5e45-4d49-b261-a87d6bf4624b/avatar_X95_unbB5
+                  candidateId: null
+                  preview: false
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /users/me:
+    get:
+      tags:
+        - User
+      operationId: getCurrentUser
+      summary: Get current user
+      description: |
+        Retrieve the authenticated user's profile, remaining credits, and subscription information.
+        Rate limit: 100 requests per hour.
+      responses:
+        "200":
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+              example:
+                uid: kXz4Lpa2nPNEtJSM8Rpfr9WHhA33
+                email: john.doe@example.com
+                displayName: John Doe
+                photoURL: https://example.com/photo.jpg
+                createdAt: "2024-03-15T10:30:00Z"
+                credits: 25
+                customFields:
+                  company: Acme Corp
+                  role: HR Manager
+                activePlans:
+                  - planId: pro
+                    status: active
+                    expiresAt: "2025-03-15T10:30:00Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+components:
+  securitySchemes:
+    ApiKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Recommended authentication method. Obtain from https://search.whitebridge.ai/integrations.
+    ApiKeyQuery:
+      type: apiKey
+      in: query
+      name: key
+      description: Discouraged query parameter authentication (keys may appear in access logs).
+  parameters:
+    LookupId:
+      name: lookupId
+      in: path
+      required: true
+      description: Unique identifier for the lookup.
+      schema:
+        type: string
+        minLength: 1
+      example: 48abcc2b-f0c6-4a6b-b203-be14ab3a80da
+  responses:
+    BadRequest:
+      description: Bad request - missing or invalid parameters
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            error: Missing or invalid parameters
+    Unauthorized:
+      description: Unauthorized - invalid or missing API key
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            error: Invalid or missing API key
+    NotFound:
+      description: Not found - resource does not exist
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            error: Lookup not found
+    RateLimited:
+      description: Rate limit exceeded - wait until the next hourly window and apply exponential backoff
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            message: Rate limit exceeded.
+    ServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            error: Internal server error
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          const: false
+        error:
+          type: string
+          description: Error message (used by standard error responses).
+        message:
+          type: string
+          description: Message field (used by 429 rate-limit responses).
+    SearchPlatform:
+      type: string
+      enum:
+        - linkedin
+        - facebook
+        - instagram
+        - x
+        - tiktok
+    LookupSection:
+      type: string
+      enum:
+        - overview
+        - selling
+        - career
+        - leisure
+        - events
+        - adverseMedia
+        - gallery
+        - socialMedia
+        - onlinePresence
+        - dataBreaches
+    SearchCandidateResult:
+      type: object
+      required:
+        - fullName
+        - url
+      properties:
+        candidateId:
+          type: string
+          deprecated: true
+          description: Legacy identifier. Prefer building a candidate object from fullName, avatarUrl, fragments, and [url].
+        avatarUrl:
+          type:
+            - string
+            - "null"
+          description: Profile avatar URL (omit when building candidate if null).
+        fullName:
+          type: string
+        url:
+          type: string
+          format: uri
+        fragments:
+          type: array
+          items:
+            type: string
+    SearchCandidatesResponse:
+      type: object
+      required:
+        - results
+        - status
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchCandidateResult"
+        next:
+          type:
+            - string
+            - "null"
+          description: Pagination cursor for fetching additional results.
+        status:
+          type: string
+    CreateLookupCandidate:
+      type: object
+      required:
+        - fullName
+        - sources
+      properties:
+        fullName:
+          type: string
+        avatarUrl:
+          type: string
+          format: uri
+        email:
+          type: string
+          format: email
+        sources:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uri
+        fragments:
+          type: array
+          items:
+            type: string
+    CreateLookupRequest:
+      type: object
+      required:
+        - sections
+      properties:
+        candidateId:
+          type: string
+          deprecated: true
+          description: Legacy candidate identifier. Provide either candidateId OR candidate, not both.
+        candidate:
+          $ref: "#/components/schemas/CreateLookupCandidate"
+        sections:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/LookupSection"
+        webhookUrl:
+          type: string
+          format: uri
+          description: Optional URL to notify when lookup completes.
+        preview:
+          type: boolean
+          description: If true, performs a basic pre-check. Set false to create a full lookup (deducts credit).
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Additional key-value metadata.
+      oneOf:
+        - required:
+            - candidate
+        - required:
+            - candidateId
+    CreateLookupResponse:
+      type: object
+      required:
+        - lookupId
+      properties:
+        lookupId:
+          type: string
+    LookupCandidate:
+      type: object
+      required:
+        - fullName
+        - sources
+      properties:
+        avatarUrl:
+          type: string
+        fullName:
+          type: string
+        email:
+          type:
+            - string
+            - "null"
+        sources:
+          type: array
+          items:
+            type: string
+    Language:
+      type: object
+      required:
+        - language
+        - proficiency
+      properties:
+        language:
+          type: string
+        proficiency:
+          type: string
+    Experience:
+      type: object
+      required:
+        - title
+        - company
+      properties:
+        title:
+          type: string
+        company:
+          type: string
+        companySizeFrom:
+          type: number
+        companySizeTo:
+          type: number
+        companyFoundedDate:
+          type: string
+        companyFundingTotal:
+          type: number
+        companyFundingRounds:
+          type: number
+        companyIpoStatus:
+          type: string
+        companyStockSymbol:
+          type: string
+        industry:
+          type: string
+        dateFrom:
+          type: string
+        dateTo:
+          type: string
+        location:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        estimatedSalaryRangeFrom:
+          type: number
+        estimatedSalaryRangeTo:
+          type: number
+    School:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+        subtitle:
+          type: string
+        dateFrom:
+          type: string
+        dateTo:
+          type: string
+        imageUrl:
+          type: string
+          description: Field name specified in API schema table.
+        logoUrl:
+          type: string
+          description: Field name observed in published API example response.
+    SimilarPerson:
+      type: object
+      required:
+        - name
+      properties:
+        imageUrl:
+          type: string
+        name:
+          type: string
+        headline:
+          type: string
+        reason:
+          type: string
+    Photo:
+      type: object
+      required:
+        - thumbnailUrl
+        - imageUrl
+        - sourceUrl
+      properties:
+        thumbnailUrl:
+          type: string
+        imageUrl:
+          type: string
+        sourceUrl:
+          type: string
+    KeyValue:
+      type: object
+      required:
+        - key
+        - value
+      properties:
+        key:
+          type: string
+        value:
+          type: string
+    BrandPreference:
+      type: object
+      required:
+        - imageUrl
+        - brand
+      properties:
+        imageUrl:
+          type: string
+        brand:
+          type: string
+        evidence:
+          type: string
+    Hobby:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        source:
+          type: string
+    EventItem:
+      type: object
+      required:
+        - title
+      properties:
+        imageUrl:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        date:
+          type: string
+        source:
+          type: string
+    DataBreach:
+      type: object
+      required:
+        - email
+        - domain
+        - title
+        - description
+        - date
+        - attributes
+      properties:
+        email:
+          type: string
+        domain:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        date:
+          type: string
+        attributes:
+          type: array
+          items:
+            type: string
+    AdverseMediaResult:
+      type: object
+      required:
+        - categories
+        - reason
+        - source
+      properties:
+        categories:
+          type: array
+          items:
+            type: string
+        reason:
+          type: string
+        source:
+          type: string
+        title:
+          type: string
+        imageUrl:
+          type: string
+        date:
+          type: string
+    TimelineEvent:
+      type: object
+      required:
+        - firstLoginAt
+        - lastLoginAt
+        - name
+        - logoUrl
+      properties:
+        firstLoginAt:
+          type: string
+        lastLoginAt:
+          type: string
+        name:
+          type: string
+        logoUrl:
+          type: string
+    SocialMediaActivity:
+      type: object
+      required:
+        - name
+        - avatarUrl
+        - logoUrl
+        - attributes
+      properties:
+        name:
+          type: string
+        avatarUrl:
+          type: string
+        logoUrl:
+          type: string
+        attributes:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeyValue"
+    PlatformAccount:
+      type: object
+      required:
+        - name
+        - category
+        - logoUrl
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        logoUrl:
+          type: string
+    OnlinePresence:
+      type: object
+      required:
+        - timeline
+        - activity
+        - accounts
+      properties:
+        timeline:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineEvent"
+        activity:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialMediaActivity"
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlatformAccount"
+    BrandSafetyAnalysisProperties:
+      type: object
+      required:
+        - flagged
+        - source
+      properties:
+        flagged:
+          type: boolean
+        source:
+          type:
+            - string
+            - "null"
+    BrandSafetyAnalysis:
+      type: object
+      required:
+        - adultContent
+        - alcohol
+        - crimeRelatedContent
+        - offensiveContent
+        - politicalContent
+        - pranks
+        - religiousContent
+        - toxicContent
+      properties:
+        adultContent:
+          $ref: "#/components/schemas/BrandSafetyAnalysisProperties"
+        alcohol:
+          $ref: "#/components/schemas/BrandSafetyAnalysisProperties"
+        crimeRelatedContent:
+          $ref: "#/components/schemas/BrandSafetyAnalysisProperties"
+        offensiveContent:
+          $ref: "#/components/schemas/BrandSafetyAnalysisProperties"
+        politicalContent:
+          $ref: "#/components/schemas/BrandSafetyAnalysisProperties"
+        pranks:
+          $ref: "#/components/schemas/BrandSafetyAnalysisProperties"
+        religiousContent:
+          $ref: "#/components/schemas/BrandSafetyAnalysisProperties"
+        toxicContent:
+          $ref: "#/components/schemas/BrandSafetyAnalysisProperties"
+    FamousFollowing:
+      type: object
+      required:
+        - followerCount
+        - name
+        - imageUrl
+        - link
+      properties:
+        followerCount:
+          type: number
+        name:
+          type: string
+        imageUrl:
+          type: string
+        link:
+          type: string
+    MaleFemaleSplit:
+      type: object
+      required:
+        - female
+        - male
+      properties:
+        female:
+          type: number
+        male:
+          type: number
+    SentimentSplit:
+      type: object
+      required:
+        - negative
+        - neutral
+        - positive
+      properties:
+        negative:
+          type: number
+        neutral:
+          type: number
+        positive:
+          type: number
+    Post:
+      type: object
+      required:
+        - date
+        - likes
+        - message
+        - source
+        - imageUrl
+        - commentCount
+        - likeCount
+        - shareCount
+        - username
+        - verified
+      properties:
+        comments:
+          type: number
+        date:
+          type: string
+        likes:
+          type: number
+        message:
+          type: string
+        shares:
+          type: number
+        source:
+          type: string
+        imageUrl:
+          type: string
+        commentCount:
+          type: number
+        likeCount:
+          type: number
+        shareCount:
+          type: number
+        username:
+          type: string
+        verified:
+          type: boolean
+    FollowerCount:
+      type: object
+      properties:
+        facebook:
+          type: number
+        linkedin:
+          type: number
+        tiktok:
+          type: number
+        instagram:
+          type: number
+        twitter:
+          type: number
+        youtube:
+          type: number
+    SocialMedia:
+      type: object
+      properties:
+        brandSafetyAnalysis:
+          $ref: "#/components/schemas/BrandSafetyAnalysis"
+        countFacebookPosts:
+          type: number
+        facebookCommentCount:
+          type: number
+        facebookFollowerCount:
+          type: number
+        facebookLikeCount:
+          type: number
+        facebookShareCount:
+          type: number
+        famousFollowing:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamousFollowing"
+        industry:
+          type: string
+        maleFemaleSplit:
+          $ref: "#/components/schemas/MaleFemaleSplit"
+        sentimentSplit:
+          $ref: "#/components/schemas/SentimentSplit"
+        recentPosts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Post"
+        targetAudience:
+          type: string
+        topPost:
+          $ref: "#/components/schemas/Post"
+        averageComments:
+          type: number
+        averageLikes:
+          type: number
+        averageShares:
+          type: number
+        totalFollowerCount:
+          type: number
+        engagementRate:
+          type: number
+        followerCounts:
+          $ref: "#/components/schemas/FollowerCount"
+    LookupData:
+      type: object
+      additionalProperties: true
+      properties:
+        avatarUrl:
+          type: string
+        sources:
+          type: array
+          items:
+            type: string
+        verifiedSources:
+          type: array
+          items:
+            type: string
+        overviewSummary:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        fullName:
+          type: string
+        gender:
+          type: string
+        nationality:
+          type: string
+        spouse:
+          type: string
+        children:
+          type: string
+        location:
+          type: string
+        company:
+          type: string
+        jobTitle:
+          type: string
+        birthYear:
+          type: number
+        industry:
+          type: string
+        emails:
+          type: array
+          items:
+            type: string
+        phoneNumbers:
+          type: array
+          items:
+            type: string
+        languages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Language"
+        socialMediaLinks:
+          type: array
+          items:
+            type: string
+        similarPeople:
+          type: array
+          items:
+            $ref: "#/components/schemas/SimilarPerson"
+        sellingSummary:
+          type: string
+        personalityInsights:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeyValue"
+        preferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeyValue"
+        brandPreferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/BrandPreference"
+        sellingDo:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeyValue"
+        sellingDont:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeyValue"
+        careerSummary:
+          type: string
+        careerBadges:
+          type: array
+          items:
+            type: string
+        experiences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Experience"
+        education:
+          type: array
+          items:
+            $ref: "#/components/schemas/School"
+        skills:
+          type: array
+          items:
+            type: string
+        leisureSummary:
+          type: string
+        hobbies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Hobby"
+        eventsSummary:
+          type: string
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventItem"
+        photos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Photo"
+        socialSummary:
+          type: string
+        adverseMediaResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdverseMediaResult"
+        dataBreaches:
+          type: array
+          items:
+            $ref: "#/components/schemas/DataBreach"
+        onlinePresence:
+          $ref: "#/components/schemas/OnlinePresence"
+        socialMedia:
+          $ref: "#/components/schemas/SocialMedia"
+        url:
+          type: string
+        slug:
+          type: string
+          description: Present in published API example response.
+    LookupResponse:
+      type: object
+      required:
+        - lookupId
+        - sections
+        - status
+        - startedAt
+      properties:
+        lookupId:
+          type: string
+        candidateId:
+          type: string
+          deprecated: true
+        candidate:
+          $ref: "#/components/schemas/LookupCandidate"
+        sections:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+        stage:
+          type: string
+        trial:
+          type: boolean
+        preview:
+          type: boolean
+        startedAt:
+          type: string
+        expiresAt:
+          type: string
+        finishedAt:
+          type: string
+        errorMessage:
+          type: string
+        data:
+          $ref: "#/components/schemas/LookupData"
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+    LookupDatasource:
+      type: object
+      required:
+        - date
+        - lookupId
+        - source
+        - data
+      properties:
+        date:
+          type:
+            - string
+            - "null"
+        lookupId:
+          type: string
+        source:
+          type: string
+        data:
+          type: string
+          description: Raw text data collected from the source (may be JSON-encoded or plain text).
+    DownloadPdfResponse:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          format: uri
+    HistoryItem:
+      type: object
+      required:
+        - date
+        - fullName
+        - location
+        - lookupId
+        - avatarUrl
+        - candidateId
+        - preview
+      properties:
+        date:
+          type: string
+        fullName:
+          type: string
+        location:
+          type:
+            - string
+            - "null"
+        lookupId:
+          type: string
+        avatarUrl:
+          type: string
+        candidateId:
+          type:
+            - string
+            - "null"
+        preview:
+          type: boolean
+    ActivePlan:
+      type: object
+      required:
+        - planId
+        - status
+      properties:
+        planId:
+          type: string
+        status:
+          type: string
+        expiresAt:
+          type: string
+    UserProfile:
+      type: object
+      required:
+        - uid
+        - email
+        - displayName
+        - photoURL
+        - createdAt
+        - credits
+      properties:
+        uid:
+          type: string
+        email:
+          type: string
+          format: email
+        displayName:
+          type:
+            - string
+            - "null"
+        photoURL:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+        credits:
+          type: number
+        customFields:
+          type: object
+          additionalProperties: true
+        activePlans:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivePlan"

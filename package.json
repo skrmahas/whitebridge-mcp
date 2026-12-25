@@ -1,0 +1,67 @@
+{
+  "name": "@whitebridge-ai/mcp-server",
+  "version": "1.0.0",
+  "mcpName": "ai.whitebridge/mcp-server",
+  "description": "Model Context Protocol (MCP) server for the WhiteBridge People Intelligence API (stdio & Streamable HTTP).",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://docs.whitebridge.ai/",
+  "bugs": {
+    "email": "support@whitebridge.ai",
+    "url": "https://github.com/skrmahas/whitebridge-mcp/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/skrmahas/whitebridge-mcp.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "whitebridge",
+    "osint",
+    "people-intelligence",
+    "candidate-search",
+    "ai-agent",
+    "streamable-http"
+  ],
+  "bin": {
+    "whitebridge-mcp": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "server.json"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/cli.js",
+    "start:http": "node dist/cli.js --http --port 3100",
+    "dev": "tsx src/cli.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

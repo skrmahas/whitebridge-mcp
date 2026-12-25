@@ -1,0 +1,53 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "ai.whitebridge/mcp-server",
+  "title": "WhiteBridge People Intelligence",
+  "description": "Search candidates, create people intelligence lookups, and retrieve reports via WhiteBridge API.",
+  "version": "1.0.0",
+  "websiteUrl": "https://docs.whitebridge.ai/",
+  "repository": {
+    "url": "https://github.com/skrmahas/whitebridge-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@whitebridge-ai/mcp-server",
+      "version": "1.0.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "WHITEBRIDGE_API_KEY",
+          "description": "WhiteBridge API key from https://search.whitebridge.ai/integrations",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "WHITEBRIDGE_API_BASE_URL",
+          "description": "Optional override for the WhiteBridge API base URL (default: https://api.whitebridge.ai)",
+          "isRequired": false,
+          "isSecret": false,
+          "default": "https://api.whitebridge.ai"
+        },
+        {
+          "name": "WHITEBRIDGE_TIMEOUT_MS",
+          "description": "Optional request timeout in milliseconds (default: 30000)",
+          "isRequired": false,
+          "isSecret": false,
+          "default": "30000"
+        }
+      ]
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "docsUrl": "https://docs.whitebridge.ai/",
+      "supportEmail": "support@whitebridge.ai",
+      "transports": ["stdio", "streamable-http"]
+    }
+  }
+}

@@ -1,0 +1,220 @@
+{
+  "info": {
+    "_postman_id": "9f6b3e12-4a8c-4c5f-b7a2-7f5e1d8c2a01",
+    "name": "WhiteBridge People Intelligence API",
+    "description": "Official-spec Postman Collection v2.1 for the WhiteBridge API (https://docs.whitebridge.ai/). Set the `apiKey` collection variable from https://search.whitebridge.ai/integrations before sending requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      { "key": "key", "value": "X-API-Key", "type": "string" },
+      { "key": "value", "value": "{{apiKey}}", "type": "string" },
+      { "key": "in", "value": "header", "type": "string" }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.whitebridge.ai",
+      "type": "string"
+    },
+    {
+      "key": "apiKey",
+      "value": "YOUR_WHITEBRIDGE_API_KEY",
+      "type": "string"
+    },
+    {
+      "key": "lookupId",
+      "value": "48abcc2b-f0c6-4a6b-b203-be14ab3a80da",
+      "type": "string"
+    },
+    {
+      "key": "nextCursor",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Search",
+      "description": "Find candidate profiles before creating detailed reports.",
+      "item": [
+        {
+          "name": "Search Candidates",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?query=Joe+Doe&type=linkedin",
+              "host": ["{{baseUrl}}"],
+              "path": ["search"],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "Joe Doe",
+                  "description": "Name, email, phone, or social media URL."
+                },
+                {
+                  "key": "type",
+                  "value": "linkedin",
+                  "description": "One of: linkedin, facebook, instagram, x, tiktok."
+                },
+                {
+                  "key": "next",
+                  "value": "{{nextCursor}}",
+                  "description": "Optional pagination cursor from previous response.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Search WhiteBridge global database (50 requests/hour)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Lookups",
+      "description": "Create and inspect people-intelligence lookup reports.",
+      "item": [
+        {
+          "name": "Create Lookup (Preferred: candidate object)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"candidate\": {\n    \"fullName\": \"Joe Doe\",\n    \"avatarUrl\": \"https://cdn.whitebridge.ai/images/joe-doe-example.jpg\",\n    \"fragments\": [\n      \"Software Engineer\",\n      \"CyberSecure Inc.\",\n      \"New York, USA\"\n    ],\n    \"sources\": [\n      \"https://www.linkedin.com/in/joe-doe-example\"\n    ]\n  },\n  \"sections\": [\n    \"overview\",\n    \"career\",\n    \"selling\",\n    \"events\",\n    \"leisure\"\n  ],\n  \"preview\": true,\n  \"metadata\": {\n    \"source\": \"postman\"\n  }\n}",
+              "options": {
+                "raw": { "language": "json" }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/lookups",
+              "host": ["{{baseUrl}}"],
+              "path": ["lookups"]
+            },
+            "description": "Start a lookup report using the preferred `candidate` object (20 requests/hour). Set `preview: false` to deduct credit and generate a full report."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Lookup (Deprecated: candidateId)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"candidateId\": \"li-joe-doe-example\",\n  \"sections\": [\n    \"overview\",\n    \"selling\",\n    \"career\"\n  ],\n  \"webhookUrl\": \"https://example.com/webhook\",\n  \"preview\": true\n}",
+              "options": {
+                "raw": { "language": "json" }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/lookups",
+              "host": ["{{baseUrl}}"],
+              "path": ["lookups"]
+            },
+            "description": "Legacy request shape using deprecated `candidateId`. Prefer the `candidate` object instead."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Lookup",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lookups/{{lookupId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["lookups", "{{lookupId}}"]
+            },
+            "description": "Retrieve detailed status and report data for a lookup (100 requests/hour)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Lookup Datasources",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lookups/{{lookupId}}/datasources",
+              "host": ["{{baseUrl}}"],
+              "path": ["lookups", "{{lookupId}}", "datasources"]
+            },
+            "description": "Retrieve raw collected data sources for a lookup (100 requests/hour)."
+          },
+          "response": []
+        },
+        {
+          "name": "Download PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lookups/{{lookupId}}/pdf",
+              "host": ["{{baseUrl}}"],
+              "path": ["lookups", "{{lookupId}}", "pdf"]
+            },
+            "description": "Generate a PDF report and return its JSON download URL `{ \"url\": \"...\" }` (100 requests/hour)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Lookup History",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/history",
+              "host": ["{{baseUrl}}"],
+              "path": ["history"]
+            },
+            "description": "Retrieve past lookup history sorted most recent first (100 requests/hour)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "User",
+      "description": "Authenticated account and credit balance.",
+      "item": [
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "me"]
+            },
+            "description": "Retrieve authenticated user profile, credit balance, customFields, and active subscription plans (100 requests/hour)."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

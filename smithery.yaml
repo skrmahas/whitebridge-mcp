@@ -1,0 +1,30 @@
+runtime: "container"
+build:
+  dockerfile: "Dockerfile"
+  dockerBuildPath: "."
+startCommand:
+  type: "http"
+  configSchema:
+    type: "object"
+    properties:
+      WHITEBRIDGE_API_KEY:
+        type: "string"
+        title: "WhiteBridge API Key"
+        description: "API key from https://search.whitebridge.ai/integrations. Can also be supplied per request via X-API-Key or Authorization: Bearer headers."
+      WHITEBRIDGE_API_BASE_URL:
+        type: "string"
+        title: "API Base URL"
+        description: "Optional override for the WhiteBridge REST API base URL."
+        default: "https://api.whitebridge.ai"
+      WHITEBRIDGE_TIMEOUT_MS:
+        type: "integer"
+        title: "Request Timeout (ms)"
+        description: "Optional upstream HTTP timeout in milliseconds."
+        default: 30000
+        minimum: 1000
+    required:
+      - "WHITEBRIDGE_API_KEY"
+  exampleConfig:
+    WHITEBRIDGE_API_KEY: "your-whitebridge-api-key"
+    WHITEBRIDGE_API_BASE_URL: "https://api.whitebridge.ai"
+    WHITEBRIDGE_TIMEOUT_MS: 30000
